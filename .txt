@@ -1,0 +1,7 @@
+For docx file read & upload
+upload the file using multer.
+Read the DOCX using mammoth.
+Extract the text.
+split each line into 10 columns.
+save each row in mySql table.
+=========================================
