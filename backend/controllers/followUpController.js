@@ -4,12 +4,9 @@ const db = require("../config/db");
 // "coming up soon" ones, joined with the lead's basic info for the bell dropdown.
 exports.getPendingFollowUps = async (req, res) => {
   try {
-    const sql = `SELECT f.id AS follow_up_id, DATE_FORMAT(f.follow_up_date, '%Y-%m-%d') AS follow_up_date, l.id AS lead_id, l.full_name, l.phone_number, l.city, CASE WHEN f.follow_up_date < CURDATE() THEN 1 ELSE 0 END AS is_overdue FROM follow_ups f JOIN construction_entry l ON l.id = f.lead_id WHERE f.status = 'pending' AND f.follow_up_date = DATE_ADD(CURDATE(), INTERVAL 3 DAY)ORDER BY f.follow_up_date ASC`;//follow_up_date = CURDATE()
+    const sql = `SELECT f.id AS follow_up_id, DATE_FORMAT(f.follow_up_date, '%Y-%m-%d') AS follow_up_date, l.id AS lead_id, l.full_name, l.phone_number, l.city, CASE WHEN f.follow_up_date < CURDATE() THEN 1 ELSE 0 END AS is_overdue FROM follow_ups f JOIN construction_entry l ON l.id = f.lead_id WHERE f.status = 'pending' AND f.follow_up_date = CURDATE() ORDER BY f.follow_up_date ASC`;
     const [rows] = await db.query(sql);
-
-    const dueCount = rows.filter(
-      (r) => r.follow_up_date <= new Date().toISOString().split("T")[0]
-    ).length;
+    const dueCount = rows.length;
 
     res.status(200).json({
       success: true,
