@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Users, Trash2, ShieldCheck, UserX, LogOut } from "lucide-react";
-import { useAuth, useRequireRole, authHeaders, API_BASE_URL, Role } from "@/lib/auth";
+import { useAuth, useRequireRole, Role } from "@/lib/auth"; //authHeaders, API_BASE_URL
 
 type ManagedUser = {
   id: number;

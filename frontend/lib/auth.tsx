@@ -11,6 +11,12 @@ import {
 import { useRouter } from "next/navigation";
 
 const TOKEN_STORAGE_KEY = "auth_token";
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
+
+export function authHeaders(token: string | null): HeadersInit {
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export type Role = "admin" | "staff";
 
