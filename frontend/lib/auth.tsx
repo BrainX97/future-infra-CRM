@@ -37,7 +37,7 @@ type AuthContextValue = {
   user: AuthUser | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<LoginResult>;
+  login: (role: Role, email: string, password: string) => Promise<LoginResult>;
   logout: () => void;
 };
 
