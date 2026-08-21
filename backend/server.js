@@ -7,9 +7,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-const authRoutes = require('./routes/auth');
-const usersRoutes = require('./routes/users');
-app.use('/api/auth', authRoutes); app.use('/api/users', usersRoutes);
+// const authRoutes = require('./routes/auth');
+// const usersRoutes = require('./routes/users');
+// app.use('/api/auth', authRoutes); app.use('/api/users', usersRoutes);
 
 // Routes
 const constructionRoutes = require("./routes/constructionRoutes");

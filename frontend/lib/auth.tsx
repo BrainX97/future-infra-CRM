@@ -10,11 +10,6 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
-// Centralize the API base so it's not hardcoded in multiple places.
-// Set NEXT_PUBLIC_API_BASE_URL in your .env for production deploys.
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:5000";
-
 const TOKEN_STORAGE_KEY = "auth_token";
 
 export type Role = "admin" | "staff";
@@ -28,7 +23,9 @@ export type AuthUser = {
   created_at: string;
 };
 
-type LoginResult = { ok: true; user: AuthUser } | { ok: false; message: string };
+type LoginResult =
+  | { ok: true; user: AuthUser }
+  | { ok: false; message: string };
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -40,9 +37,45 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-/** Attach the bearer token to a fetch() call. Safe to spread even when token is null. */
-export function authHeaders(token: string | null): Record<string, string> {
-  return token ? { Authorization: `Bearer ${token}` } : {};
+/**
+ * ---------------------------------------------------------------------------
+ * Mock user store — swap this section out for real fetch() calls later.
+ * The rest of the file (context, storage, guards) doesn't need to change.
+ * ---------------------------------------------------------------------------
+ */
+const MOCK_USERS: Array<AuthUser & { password: string }> = [
+  {
+    id: 1,
+    full_name: "Admin User",
+    email: "admin@company.com",
+    password: "admin123",
+    role: "admin",
+    status: "active",
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 2,
+    full_name: "Staff User",
+    email: "staff@company.com",
+    password: "staff123",
+    role: "staff",
+    status: "active",
+    created_at: new Date().toISOString(),
+  },
+];
+
+function fakeToken(userId: number) {
+  return `mock-token-${userId}-${Date.now()}`;
+}
+
+function findUserByToken(token: string): AuthUser | null {
+  const match = token.match(/^mock-token-(\d+)-/);
+  if (!match) return null;
+  const id = Number(match[1]);
+  const found = MOCK_USERS.find((u) => u.id === id);
+  if (!found) return null;
+  const { password: _password, ...user } = found;
+  return user;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -50,8 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // On first load, recover any existing session from localStorage and
-  // confirm it's still valid (and not e.g. a deactivated account).
+  // On first load, recover any existing session from localStorage.
   useEffect(() => {
     const stored =
       typeof window !== "undefined"
@@ -63,60 +95,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const res = await fetch(`${API_BASE_URL}/api/auth/me`, {
-          headers: authHeaders(stored),
-        });
-        if (!res.ok) throw new Error("Session expired");
-        const json = await res.json();
-        if (cancelled) return;
-        setToken(stored);
-        setUser(json.data);
-      } catch {
-        if (!cancelled) {
-          window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-        }
-      } finally {
-        if (!cancelled) setIsLoading(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    const restoredUser = findUserByToken(stored);
+    if (restoredUser && restoredUser.status === "active") {
+      setToken(stored);
+      setUser(restoredUser);
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+    setIsLoading(false);
   }, []);
 
-  const login = useCallback(async (email: string, password: string): Promise<LoginResult> => {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      const json = await res.json();
+  const login = useCallback(
+    async (email: string, password: string): Promise<LoginResult> => {
+      // Simulated latency so the "Signing in..." state is visible.
+      await new Promise((r) => setTimeout(r, 300));
 
-      if (!res.ok || !json.success) {
-        return { ok: false, message: json.message ?? "Invalid email or password." };
+      const match = MOCK_USERS.find(
+        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+      );
+
+      if (!match || match.password !== password) {
+        return { ok: false, message: "Invalid email or password." };
       }
 
-      const nextUser: AuthUser = json.data;
-      const nextToken: string = json.token;
-
-      if (nextUser.status === "inactive") {
+      if (match.status === "inactive") {
         return { ok: false, message: "This account has been deactivated." };
       }
+
+      const { password: _password, ...nextUser } = match;
+      const nextToken = fakeToken(match.id);
 
       window.localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
       setToken(nextToken);
       setUser(nextUser);
       return { ok: true, user: nextUser };
-    } catch {
-      return { ok: false, message: "Couldn't reach the server. Please try again." };
-    }
-  }, []);
+    },
+    []
+  );
 
   const logout = useCallback(() => {
     window.localStorage.removeItem(TOKEN_STORAGE_KEY);

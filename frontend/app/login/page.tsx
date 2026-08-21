@@ -9,7 +9,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
-
+  const [role, setRole] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,7 +22,13 @@ function LoginForm() {
     setIsSubmitting(true);
     setErrorMessage("");
 
-    const result = await login(email, password);
+    if (role !== "admin" && role !== "staff") {
+      setErrorMessage("Please select a valid role.");
+      setIsSubmitting(false);
+      return;
+    }
+
+    const result = await login(role, email, password);
 
     if (!result.ok) {
       setErrorMessage(result.message);
@@ -60,6 +66,17 @@ function LoginForm() {
         )}
 
         <form onSubmit={handleSubmit} className="bg-white shadow-lg rounded-xl p-6 flex flex-col gap-4">
+          <div>
+            <label className="block mb-2 text-sm font-semibold text-gray-700">
+              Role
+            </label>
+            <select required value={role} onChange={(e) => setRole(e.target.value)}
+            className="w-full h-10 px-3 text-sm bg-white border border-gray-300 rounded-xl shadow-sm transition-all duration-200 focus:outline-none focus:border-green-600 focus:ring-4 focus:ring-green-100 hover:border-green-500">
+              <option value="">Select Role</option>
+              <option value="admin">Admin</option>
+              <option value="staff">Staff</option>
+            </select>
+          </div>
           <div>
             <label className="block mb-2 text-sm font-semibold text-gray-700">
               Email
